@@ -7,6 +7,13 @@ terraform {
       version = "~> 6.0"
     }
   }
+
+  backend "s3" {
+    bucket       = "pulse-tfstate-699482883215"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "eu-west-1"
+    use_lockfile = true
+  }
 }
 
 provider "aws" {
@@ -30,6 +37,10 @@ resource "aws_s3_bucket" "state" {
     Name        = "tfstate bucket"
     Environment = "Dev"
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 output "state_bucket_name" {
@@ -51,5 +62,3 @@ resource "aws_s3_bucket_public_access_block" "state" {
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
-
-
