@@ -52,3 +52,47 @@ resource "aws_dynamodb_table" "check" {
     Environment = "Dev"
   }
 }
+
+resource "aws_iam_role" "checker" {
+  name = "pulse_checker_role"
+
+  # Terraform's "jsonencode" function converts a
+  # Terraform expression result to valid JSON syntax.
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "lambda.amazonaws.com"
+        }
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "write_checks" {
+  name = "pulse-write-checks"
+  role = aws_iam_role.checker.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "dynamodb:PutItem"
+        Resource = aws_dynamodb_table.check.arn
+      }
+    ]
+  })
+}
+
+data "aws_iam_policy" "lambda_basic" {
+  name = "AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_iam_role_policy_attachment" "logs" {
+  role       = aws_iam_role.checker.name
+  policy_arn = data.aws_iam_policy.lambda_basic.arn
+}
