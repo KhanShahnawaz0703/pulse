@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.0"
+    }
   }
 
   backend "s3" {
@@ -95,4 +99,52 @@ data "aws_iam_policy" "lambda_basic" {
 resource "aws_iam_role_policy_attachment" "logs" {
   role       = aws_iam_role.checker.name
   policy_arn = data.aws_iam_policy.lambda_basic.arn
+}
+
+data "archive_file" "checker" {
+  type        = "zip"
+  source_file = "${path.module}/../../lambda/checker/handler.py"
+  output_path = "${path.module}/build/checker.zip"
+}
+
+variable "urls" {
+  description = "Websites for pulse to check"
+  type        = list(string)
+  default = [
+    "https://main.dcp0uytmjyiut.amplifyapp.com",
+    "https://www.google.com",
+  ]
+}
+
+resource "aws_cloudwatch_log_group" "pulse_log" {
+  name              = "/aws/lambda/pulse-checker-log"
+  retention_in_days = 7
+  tags = {
+    Environment = "Dev"
+  }
+}
+
+
+resource "aws_lambda_function" "checker" {
+  function_name = "pulse-checker"
+  role          = aws_iam_role.checker.arn
+  handler       = "handler.handler"
+  runtime       = "python3.13"
+  timeout       = 60
+  memory_size   = 128
+
+  filename         = data.archive_file.checker.output_path
+  source_code_hash = data.archive_file.checker.output_base64sha256
+
+  environment {
+    variables = {
+      TABLE_NAME = aws_dynamodb_table.check.name
+      URLS       = join(",", var.urls)
+    }
+  }
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.pulse_log.name
+  }
 }
