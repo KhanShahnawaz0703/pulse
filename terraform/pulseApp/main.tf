@@ -187,7 +187,7 @@ resource "aws_iam_role_policy" "invoke_checker" {
 
 resource "aws_scheduler_schedule" "every_5_min" {
   name                = "pulse-every-5-min"
-  schedule_expression = "rate(5 minutes)"
+  schedule_expression = var.schedule_expression
 
   flexible_time_window {
     mode = "OFF"
