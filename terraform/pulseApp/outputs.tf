@@ -1,5 +1,5 @@
 output "lambda_function_name" {
-  value = aws_lambda_function.checker.function_name         
+  value = aws_lambda_function.checker.function_name
 }
 
 output "table_name" {

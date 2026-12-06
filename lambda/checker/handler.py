@@ -9,6 +9,7 @@ import boto3
 # Settings come from OUTSIDE the code (Terraform will set these)
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
 urls = os.environ["URLS"].split(",")      # "a,b,c" -> ["a", "b", "c"]
+retention_days = int(os.environ["RETENTION_DAYS"])
 
 
 def check(url):
@@ -28,6 +29,7 @@ def check(url):
 def handler(event, context):
     """Lambda rings this bell every time the timer fires."""
     now = datetime.now(timezone.utc).isoformat()
+    expires_at = int(time.time()) + retention_days * 24 * 60 * 60
     for url in urls:
         status, latency_ms = check(url)
         table.put_item(Item={
@@ -35,6 +37,7 @@ def handler(event, context):
             "check_at": now,             # 4. your table's sort key name: EXACT spelling!
             "status": status,
             "latency_ms": latency_ms,
+            "expires_at": expires_at,
         })
         print(f"{status} {latency_ms}ms {url}")
     return {"checked": len(urls)}   # 5. how many URLs did we check? (which list?)

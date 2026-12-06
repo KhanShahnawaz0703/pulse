@@ -55,6 +55,11 @@ resource "aws_dynamodb_table" "check" {
     Name        = "dynamodb-pulse-app"
     Environment = "Dev"
   }
+
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
 }
 
 resource "aws_iam_role" "checker" {
@@ -138,8 +143,9 @@ resource "aws_lambda_function" "checker" {
 
   environment {
     variables = {
-      TABLE_NAME = aws_dynamodb_table.check.name
-      URLS       = join(",", var.urls)
+      TABLE_NAME     = aws_dynamodb_table.check.name
+      URLS           = join(",", var.urls)
+      RETENTION_DAYS = 60
     }
   }
 
