@@ -148,3 +148,53 @@ resource "aws_lambda_function" "checker" {
     log_group  = aws_cloudwatch_log_group.pulse_log.name
   }
 }
+
+resource "aws_iam_role" "scheduler" {
+  name = "pulse_scheduler_role"
+
+  # Terraform's "jsonencode" function converts a
+  # Terraform expression result to valid JSON syntax.
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "invoke_checker" {
+  name = "pulse-invoke-checker"
+  role = aws_iam_role.scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "Lambda:InvokeFunction"
+        Resource = aws_lambda_function.checker.arn
+      }
+    ]
+  })
+}
+
+
+resource "aws_scheduler_schedule" "every_5_min" {
+  name                = "pulse-every-5-min"
+  schedule_expression = "rate(5 minutes)"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_lambda_function.checker.arn # WHAT to ring: the Lambda's ARN
+    role_arn = aws_iam_role.scheduler.arn      # WHICH badge the scheduler wears: Block A's ARN
+  }
+}
