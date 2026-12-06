@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh                                   # B1: all your Bash scripts
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform format
+        run: terraform fmt -check -recursive terraform/          # B2: REPORT only, don't fix
+
+      - name: Install TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Terraform validate + TFLint (pulse)
+        working-directory: terraform/pulseApp
+        run: |
+          terraform init -backend=false                                  # B3: hire chefs, DON'T open the safe
+          terraform validate                                       # B4: check syntax + references
+          tflint                                                 # B5: the linter
+
+      - name: Install Checkov
+        run: pipx install checkov
+
+      - name: Checkov
+        run: checkov -d . --compact --quiet                 # B6: which folder to scan?
