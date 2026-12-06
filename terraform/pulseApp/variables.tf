@@ -7,5 +7,5 @@ variable "schedule_expression" {
 variable "retention_days" {
   description = "How many days pulse keeps check results"
   type        = number
-  default     = 30
+  default     = 60
 }

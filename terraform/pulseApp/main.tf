@@ -31,9 +31,12 @@ provider "aws" {
   }
 }
 
-data "aws_caller_identity" "current" {}
+#data "aws_caller_identity" "current" {}
 
 resource "aws_dynamodb_table" "check" {
+  #checkov:skip=CKV_AWS_119:Default AWS-owned encryption is enough; data is public URLs and status codes, and a CMK costs ~1 USD/month
+  #checkov:skip=CKV_AWS_28:Data is regenerated every 5 minutes and expires via TTL, so backups add no value
+  #checkov:skip=CKV2_AWS_16:Load is fixed and predictable; autoscaling could exceed the Always Free capacity
   name           = "pulse-check"
   billing_mode   = "PROVISIONED"
   read_capacity  = 1
@@ -106,6 +109,16 @@ resource "aws_iam_role_policy_attachment" "logs" {
   policy_arn = data.aws_iam_policy.lambda_basic.arn
 }
 
+
+data "aws_iam_policy" "xray" {
+  name = "AWSXRayDaemonWriteAccess"
+}
+
+resource "aws_iam_role_policy_attachment" "xray" {
+  role       = aws_iam_role.checker.name
+  policy_arn = data.aws_iam_policy.xray.arn
+}
+
 data "archive_file" "checker" {
   type        = "zip"
   source_file = "${path.module}/../../lambda/checker/handler.py"
@@ -122,6 +135,8 @@ variable "urls" {
 }
 
 resource "aws_cloudwatch_log_group" "pulse_log" {
+  #checkov:skip=CKV_AWS_158:Logs hold no sensitive data; a CMK costs ~1 USD/month
+  #checkov:skip=CKV_AWS_338:7-day retention is deliberate: logs are for debugging, history lives in DynamoDB
   name              = "/aws/lambda/pulse-checker-log"
   retention_in_days = 7
   tags = {
@@ -131,21 +146,31 @@ resource "aws_cloudwatch_log_group" "pulse_log" {
 
 
 resource "aws_lambda_function" "checker" {
+  #checkov:skip=CKV_AWS_117:Needs public internet; a VPC would need a NAT gateway (~30 EUR/month) for no benefit
+  #checkov:skip=CKV_AWS_117:Must reach the public internet; a VPC would need a NAT gateway (~30 EUR/month) for no benefit
+  #checkov:skip=CKV_AWS_173:Env vars hold a table name and public URLs, no secrets
+  #checkov:skip=CKV_AWS_116:A missed run is harmless; the next one follows 5 minutes later
+  #checkov:skip=CKV_AWS_272:Single developer deploying from their own repo; signing overhead outweighs the benefit
   function_name = "pulse-checker"
   role          = aws_iam_role.checker.arn
   handler       = "handler.handler"
   runtime       = "python3.13"
   timeout       = 60
   memory_size   = 128
+  #checkov:skip=CKV_AWS_115:Account concurrency limit is 10 and AWS requires 10 unreserved, so no reservation is possible
 
   filename         = data.archive_file.checker.output_path
   source_code_hash = data.archive_file.checker.output_base64sha256
+
+  tracing_config {
+    mode = "Active"
+  }
 
   environment {
     variables = {
       TABLE_NAME     = aws_dynamodb_table.check.name
       URLS           = join(",", var.urls)
-      RETENTION_DAYS = 60
+      RETENTION_DAYS = var.retention_days
     }
   }
 
@@ -192,6 +217,7 @@ resource "aws_iam_role_policy" "invoke_checker" {
 
 
 resource "aws_scheduler_schedule" "every_5_min" {
+  #checkov:skip=CKV_AWS_297:Schedule holds no sensitive data; a CMK costs ~1 USD/month
   name                = "pulse-every-5-min"
   schedule_expression = var.schedule_expression
 
