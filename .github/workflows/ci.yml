@@ -70,7 +70,7 @@ jobs:
   apply:
     needs: plan                                   # B1: run after which job?
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment: producton                             # B2: the environment's name
+    environment: production                             # B2: the environment's name
     runs-on: ubuntu-latest
     permissions:
       contents: read
