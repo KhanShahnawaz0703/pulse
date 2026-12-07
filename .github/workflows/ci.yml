@@ -66,3 +66,30 @@ jobs:
         run: |
           terraform init
           terraform plan
+
+  apply:
+    needs: plan                                   # B1: run after which job?
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: producton                             # B2: the environment's name
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Get AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: "arn:aws:iam::699482883215:role/pulse-github-apply"                  # B3: the APPLY role's ARN
+          aws-region: eu-west-1
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform apply (pulse)
+        working-directory: terraform/pulseApp
+        run: |
+          terraform init
+          terraform apply -auto-approve                    # B4: skip the "type yes" question
