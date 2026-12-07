@@ -38,3 +38,31 @@ jobs:
 
       - name: Checkov
         run: checkov -d . --compact --quiet                 # B6: which folder to scan?
+
+  plan:
+    needs: checks                                               # B1: which job must pass first?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write                                         # B2: allowed to ask for an ID card
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Get AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: "arn:aws:iam::699482883215:role/pulse-github-ci"                               # B3: your role ARN
+          aws-region: eu-west-1                                   # B4: your region
+
+      - name: Who am I?
+        run: aws sts get-caller-identity                                    # B5: day one's command!
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform plan (pulse)
+        working-directory: terraform/pulseApp                              # B6: where pulse's Terraform lives
+        run: |
+          terraform init
+          terraform plan
