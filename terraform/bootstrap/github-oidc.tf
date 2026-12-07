@@ -20,7 +20,7 @@ resource "aws_iam_role" "github_ci" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:KhanShahnawaz0703/pulse@1440962059:*" # B3
+            "token.actions.githubusercontent.com:sub" = "repo:KhanShahnawaz0703@84434524/pulse@1440962059:*" # B3
           }
         }
       }
