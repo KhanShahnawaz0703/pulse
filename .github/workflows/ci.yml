@@ -62,7 +62,7 @@ jobs:
           context: ./exporter                               # B3: the folder with the Dockerfile
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
-            ghcr.io/khanshahnawaz0703/pulse-exporter:${{ github.sha }}     # B4: your username, lowercase  B5: the commit ID
+            ghcr.io/khanshahnawaz0703/pulse-exporter:${{ github.sha }}
             ghcr.io/khanshahnawaz0703/pulse-exporter:latest
 
   plan:
