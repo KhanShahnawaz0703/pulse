@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -68,6 +69,9 @@ jobs:
   plan:
     needs: checks                                               # B1: which job must pass first?
     runs-on: ubuntu-latest
+    concurrency:
+      group: terraform-state
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write                                         # B2: allowed to ask for an ID card
@@ -98,6 +102,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: production                             # B2: the environment's name
     runs-on: ubuntu-latest
+    concurrency:
+      group: terraform-state
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
