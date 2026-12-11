@@ -4,6 +4,11 @@ metadata:
   name: pulse-exporter
   labels:
     app: pulse-exporter
+  annotations:                                                                                    # NEW
+    checkov.io/skip1: CKV_K8S_21=Namespace is chosen at install time with helm -n                  # NEW
+    checkov.io/skip2: CKV_K8S_15=Images use immutable commit-SHA tags, so IfNotPresent is safe     # NEW
+    checkov.io/skip3: CKV_K8S_43=Commit-SHA tags are the release convention; digests are a future step   # NEW
+    checkov.io/skip4: CKV2_K8S_6=NetworkPolicy will be added in Phase 5 once Prometheus exists     # NEW
 spec:
   replicas: {{ .Values.replicaCount }}                                         # B1: how many copies?
   selector:
@@ -14,9 +19,20 @@ spec:
       labels:
         app: pulse-exporter                                        # B2: must match the selector!
     spec:
+      automountServiceAccountToken: false            # NEW (pod level)
+      securityContext:                               # NEW (pod level)
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: exporter
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"   # B3: your commit SHA tag
+          securityContext:                           # NEW (container level)
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: {{ .Values.port }}                        # B4: the port the app listens on
           env:
@@ -27,6 +43,7 @@ spec:
               cpu: 50m
               memory: 64Mi
             limits:
+              cpu: 200m
               memory: 128Mi
           readinessProbe:
             httpGet:
