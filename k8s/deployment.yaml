@@ -5,7 +5,7 @@ metadata:
   labels:
     app: pulse-exporter
 spec:
-  replicas: 1                                         # B1: how many copies?
+  replicas: 3                                         # B1: how many copies?
   selector:
     matchLabels:
       app: pulse-exporter
