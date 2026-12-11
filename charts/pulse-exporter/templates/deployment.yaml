@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulse-exporter
+  labels:
+    app: pulse-exporter
+spec:
+  replicas: {{ .Values.replicaCount }}                                         # B1: how many copies?
+  selector:
+    matchLabels:
+      app: pulse-exporter
+  template:
+    metadata:
+      labels:
+        app: pulse-exporter                                        # B2: must match the selector!
+    spec:
+      containers:
+        - name: exporter
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"   # B3: your commit SHA tag
+          ports:
+            - containerPort: {{ .Values.port }}                        # B4: the port the app listens on
+          env:
+            - name: URLS
+              value: {{ .Values.urls | quote }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health                                 # B5: the page that proves it's working
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30

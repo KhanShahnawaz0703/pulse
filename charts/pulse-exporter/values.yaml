@@ -1,0 +1,9 @@
+replicaCount: 3
+
+image:
+  repository: ghcr.io/khanshahnawaz0703/pulse-exporter
+  tag: "8394a69175dc9fe1d5f613357808a4d575bdd437"                          # B1: your 40-character SHA
+
+port: 8000
+
+urls: "https://main.dcp0uytmjyiut.amplifyapp.com,https://www.google.com"

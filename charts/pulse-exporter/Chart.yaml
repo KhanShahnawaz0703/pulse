@@ -1,0 +1,4 @@
+apiVersion: v2
+name: pulse-exporter
+description: Uptime metrics exporter for pulse
+version: 0.1.0
