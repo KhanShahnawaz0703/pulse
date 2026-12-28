@@ -1,0 +1,29 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pulse-exporter
+  labels:
+    app: pulse-exporter
+  annotations:
+    checkov.io/skip1: CKV_K8S_21=Namespace is chosen at install time with helm -n
+spec:
+  groups:
+    - name: pulse.rules
+      rules:
+        - alert: PulseSiteDown
+          expr: min by (url) (pulse_up) == 0                                   # B1: "a site is down" (from the PromQL practice)
+          for: 2m                                    # B2: how long before firing?
+          labels:
+            severity: critical
+          annotations:
+            summary: {{`"{{ $labels.url }} is down"`}}
+            description: {{`"Pulse has failed to reach {{ $labels.url }} for more than 2 minutes."`}}
+
+        - alert: PulseExporterMissing
+          expr: absent(up{job="pulse-exporter"} == 1)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "pulse-exporter is not being scraped"
+            description: "Prometheus has had no healthy pulse-exporter target for 5 minutes, so site checks are not happening."

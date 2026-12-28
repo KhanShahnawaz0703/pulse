@@ -19,3 +19,10 @@ grafana:
   sidecar:
     dashboards:
       searchNamespace: ALL
+
+
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false          # NEW: accept alert rules from any chart
+    retention: 2d
