@@ -8,7 +8,7 @@ metadata:
     checkov.io/skip1: CKV_K8S_21=Namespace is chosen at install time with helm -n                  # NEW
     checkov.io/skip2: CKV_K8S_15=Images use immutable commit-SHA tags, so IfNotPresent is safe     # NEW
     checkov.io/skip3: CKV_K8S_43=Commit-SHA tags are the release convention; digests are a future step   # NEW
-    checkov.io/skip4: CKV2_K8S_6=NetworkPolicy will be added in Phase 5 once Prometheus exists     # NEW
+    #checkov.io/skip4: CKV2_K8S_6=NetworkPolicy will be added in Phase 5 once Prometheus exists     # NEW
 spec:
   replicas: {{ .Values.replicaCount }}                                         # B1: how many copies?
   selector:
