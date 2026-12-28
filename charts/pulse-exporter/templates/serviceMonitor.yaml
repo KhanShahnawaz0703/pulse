@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: pulse-exporter
+  labels:
+    app: pulse-exporter
+spec:
+  selector:
+    matchLabels:
+      app: pulse-exporter                 # B1: which Services' badge to look for?
+  endpoints:
+    - port: metrics                # B2: the port's NAME (not its number!)
+      path: /metrics                # B3: the page to scrape
+      interval: 30s

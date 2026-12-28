@@ -1,0 +1,28 @@
+# k3s runs these control-plane parts inside one process and doesn't expose
+# them separately, so we tell the stack not to look for them.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # Discover ALL ServiceMonitors, not only ones made by this chart (used in P2)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    retention: 2d
+
+grafana:
+  sidecar:
+    dashboards:
+      searchNamespace: ALL
+
+
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false          # NEW: accept alert rules from any chart
+    retention: 2d
